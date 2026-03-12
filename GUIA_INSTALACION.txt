@@ -1,0 +1,259 @@
+============================================================
+  GESTIONPY ACADÉMICO — GUÍA DE INSTALACIÓN COMPLETA
+  Laravel + XAMPP + Visual Studio Code
+============================================================
+admin@gestionpy.edu / Admin1234!
+
+REQUISITOS PREVIOS
+------------------
+- XAMPP instalado (MySQL + Apache)
+- PHP 8.1 o superior (incluido en XAMPP)
+- Composer instalado  → https://getcomposer.org
+- Node.js instalado   → https://nodejs.org
+- Visual Studio Code  → https://code.visualstudio.com
+
+============================================================
+PASO 1 — CREAR EL PROYECTO LARAVEL
+============================================================
+
+Abrir la terminal (CMD o Git Bash) y ejecutar:
+
+  cd C:\xampp\htdocs
+  composer create-project laravel/laravel gestionpy-academico
+  cd gestionpy-academico
+
+Abrir en VS Code:
+  code .
+
+============================================================
+PASO 2 — CONFIGURAR LA BASE DE DATOS EN XAMPP
+============================================================
+
+1. Iniciar XAMPP (Apache + MySQL)
+2. Abrir phpMyAdmin → http://localhost/phpmyadmin
+3. Crear una nueva base de datos:
+     Nombre: gestionpy_academico
+     Cotejamiento: utf8mb4_unicode_ci
+
+4. Editar el archivo .env en la raíz del proyecto:
+
+  DB_CONNECTION=mysql
+  DB_HOST=127.0.0.1
+  DB_PORT=3306
+  DB_DATABASE=gestionpy_academico
+  DB_USERNAME=root
+  DB_PASSWORD=           ← (vacío si usas XAMPP por defecto)
+
+  APP_NAME="GestionPy Académico"
+  APP_URL=http://localhost:8000
+  APP_LOCALE=es
+
+============================================================
+PASO 3 — COPIAR LOS ARCHIVOS DEL PROYECTO
+============================================================
+
+Copiar los archivos de C:\workspace\gestionpy-academico\
+a C:\xampp\htdocs\gestionpy-academico\
+
+Estructura de archivos a copiar:
+
+database/migrations/
+  ├── 2024_01_01_000001_create_profesores_table.php
+  ├── 2024_01_01_000002_create_alumnos_table.php
+  ├── 2024_01_01_000003_create_cursos_table.php
+  ├── 2024_01_01_000004_create_curso_profesor_table.php
+  ├── 2024_01_01_000005_create_inscripciones_table.php
+  └── 2024_01_01_000006_create_inscripcion_detalles_table.php
+
+database/seeders/
+  └── DatabaseSeeder.php
+
+app/Models/
+  ├── Profesor.php
+  ├── Alumno.php
+  ├── Curso.php
+  ├── Inscripcion.php
+  └── InscripcionDetalle.php
+
+app/Http/Controllers/
+  ├── ProfesorController.php
+  ├── AlumnoController.php
+  ├── CursoController.php
+  └── InscripcionController.php
+
+routes/
+  └── web.php
+
+resources/views/
+  ├── layouts/app.blade.php
+  ├── dashboard/index.blade.php
+  ├── profesores/ (index, create, edit)
+  ├── alumnos/    (index, create, edit)
+  ├── cursos/     (index, create, edit)
+  └── inscripciones/ (index, create, show)
+
+============================================================
+PASO 4 — INSTALAR AUTENTICACIÓN (Laravel Breeze)
+============================================================
+
+En la terminal dentro del proyecto:
+
+  composer require laravel/breeze --dev
+  php artisan breeze:install blade
+  npm install
+  npm run build
+
+Esto genera el sistema de login/register automáticamente.
+
+============================================================
+PASO 5 — EJECUTAR MIGRACIONES Y SEEDERS
+============================================================
+
+  php artisan migrate
+  php artisan db:seed
+
+  (O en un solo comando):
+  php artisan migrate --seed
+
+Salida esperada:
+  ✓ Datos iniciales cargados correctamente.
+    Usuario: admin@gestionpy.edu / Admin1234!
+    Curso obligatorio: 'Programación Web' (cupo: 30 alumnos)
+    Profesores: 2 activos, 1 inactivo
+    Alumnos: 4 activos, 1 inactivo (no puede inscribirse)
+
+============================================================
+PASO 6 — CONFIGURAR ALMACENAMIENTO DE IMÁGENES
+============================================================
+
+  php artisan storage:link
+
+Esto crea el enlace simbólico para las imágenes de profesores.
+Las imágenes se guardan en: storage/app/public/profesores/
+
+============================================================
+PASO 7 — INICIAR EL SERVIDOR
+============================================================
+
+  php artisan serve
+
+Abrir en el navegador:
+  http://localhost:8000
+
+Credenciales de acceso:
+  Email:    admin@gestionpy.edu
+  Password: Admin1234!
+
+============================================================
+ESTRUCTURA DE LA BASE DE DATOS
+============================================================
+
+TABLA: profesores
+  id, nombre, apellido, documento_ci (UNIQUE), telefono,
+  correo (UNIQUE), especialidad, estado (activo/inactivo),
+  imagen, observaciones, created_at, updated_at
+
+TABLA: alumnos
+  id, nombre_completo, documento_ci (UNIQUE), fecha_nacimiento,
+  correo (UNIQUE), telefono, estado (activo/inactivo),
+  created_at, updated_at
+
+TABLA: cursos
+  id, nombre, descripcion, duracion_horas, duracion_minutos,
+  cupo_maximo (default:30), estado (disponible/cerrado/cancelado),
+  created_at, updated_at
+
+TABLA: curso_profesor  ← TABLA PIVOT
+  id, profesor_id → profesores.id,
+  curso_id → cursos.id (UNIQUE: un curso = un profesor),
+  created_at, updated_at
+  REGLA: Un profesor puede tener máximo 2 cursos
+
+TABLA: inscripciones  ← CABECERA
+  id, alumno_id → alumnos.id, user_id → users.id,
+  fecha_inscripcion, estado (registrada/confirmada/anulada),
+  total_cursos, observaciones, created_at, updated_at
+
+TABLA: inscripcion_detalles  ← DETALLE
+  id, inscripcion_id → inscripciones.id,
+  curso_id → cursos.id,
+  profesor_id → profesores.id (nullable),
+  estado (activo/anulado),
+  UNIQUE (inscripcion_id, curso_id),  ← No duplicados
+  created_at, updated_at
+
+============================================================
+REGLAS DE NEGOCIO IMPLEMENTADAS
+============================================================
+
+1. PROFESORES
+   ✓ Solo profesores ACTIVOS pueden ser asignados a cursos
+   ✓ Un profesor puede dictar máximo 2 cursos
+   ✓ Un curso solo tiene UN profesor asignado
+   ✓ El campo imagen es OBLIGATORIO al registrar
+   ✓ Cambio de estado activo ↔ inactivo
+   ✓ No eliminar si tiene cursos asignados
+
+2. ALUMNOS
+   ✓ Solo alumnos ACTIVOS pueden inscribirse
+   ✓ No desactivar alumno con inscripciones activas
+   ✓ Cambio de estado activo ↔ inactivo
+
+3. CURSOS
+   ✓ Cupo máximo configurable (ej: 30 alumnos)
+   ✓ ALERTA cuando el cupo está lleno
+   ✓ Cierre automático cuando se alcanza el cupo máximo
+   ✓ Reapertura automática si se anula una inscripción
+   ✓ Estados: disponible / cerrado / cancelado
+   ✓ No cancelar si tiene alumnos inscritos
+
+4. INSCRIPCIONES
+   ✓ Solo alumnos ACTIVOS pueden inscribirse
+   ✓ Solo cursos DISPONIBLES con cupo libre se muestran
+   ✓ Un alumno NO puede inscribirse 2 veces al mismo curso
+   ✓ ALERTA de cupo lleno si se intenta superar el máximo
+   ✓ Verificación AJAX en tiempo real antes de enviar
+   ✓ Transacción DB garantiza integridad de datos
+   ✓ Anular inscripción libera los cupos automáticamente
+
+ESCENARIO OBLIGATORIO:
+   Curso "Programación Web" → Cupo máximo: 30 alumnos
+   Si hay 30 inscritos y un alumno intenta inscribirse:
+   → El sistema bloquea y muestra:
+     "CUPO LLENO! El curso 'Programación Web' ya tiene
+      30/30 alumnos. No se pueden agregar más inscripciones."
+
+============================================================
+MÓDULOS DEL SISTEMA
+============================================================
+
+/dashboard             → Panel principal con estadísticas
+/profesores            → CRUD de profesores + cambio estado
+/alumnos               → CRUD de alumnos + cambio estado
+/cursos                → CRUD de cursos (tarjetas con cupos)
+/inscripciones         → Listado de inscripciones
+/inscripciones/create  → Nueva inscripción (validaciones)
+/inscripciones/{id}    → Detalle y acciones
+
+============================================================
+SOLUCIÓN DE PROBLEMAS COMUNES
+============================================================
+
+Error: "Table doesn't exist"
+→ Ejecutar: php artisan migrate
+
+Error: "Access denied for user 'root'"
+→ Verificar credenciales en .env
+→ En XAMPP, la contraseña es vacía por defecto
+
+Error con imágenes no visibles
+→ Ejecutar: php artisan storage:link
+
+Error: "Class not found"
+→ Ejecutar: composer dump-autoload
+
+Error de permisos en storage/
+→ Ejecutar: php artisan cache:clear
+→ En Windows XAMPP esto generalmente no ocurre
+
+============================================================
